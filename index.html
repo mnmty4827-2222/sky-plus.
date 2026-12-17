@@ -1,1 +1,83 @@
-
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827"><title>SKY PLUS | هواشناسی ایران</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg1:#101c35;--bg2:#243b63;--card:rgba(255,255,255,.13);--line:rgba(255,255,255,.18);--txt:#f7fbff;--muted:#d1deef;--accent:#b9a2ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Tahoma,Arial,sans-serif;color:var(--txt);background:linear-gradient(145deg,var(--bg1),var(--bg2));transition:background .7s}
+body.sunny{--bg1:#f5a13c;--bg2:#df6849;--card:rgba(255,255,255,.18);--txt:#fffdf7;--muted:#fff0d9;--accent:#fff1a8}
+body.cloudy{--bg1:#40566f;--bg2:#24364b;--accent:#c5ddf3}
+body.rainy{--bg1:#102b46;--bg2:#243c59;--accent:#8ed4ff}
+body.snowy{--bg1:#66839d;--bg2:#314d6b;--accent:#e5f6ff}
+body.night{--bg1:#090f25;--bg2:#24234c;--accent:#c7b8ff}
+.wrap{width:min(1050px,100%);margin:auto;padding:20px 15px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.brand{font-size:26px;font-weight:900;letter-spacing:1px}.brand span{color:var(--accent)}.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:8px 12px}
+h1{font-size:clamp(23px,5vw,36px);margin:10px 0 5px}.sub{color:var(--muted);line-height:1.9;margin:0 0 18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(14px);box-shadow:0 14px 40px #0002}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap}.searchbox{position:relative;flex:1;min-width:220px}input,select,button{font:inherit;color:var(--txt);background:#101a30a8;border:1px solid var(--line);border-radius:13px;padding:13px}input{width:100%}input::placeholder{color:#c4cede}button{cursor:pointer;background:#ffffff20}button:hover{background:#ffffff30}option{color:#15233a}
+.suggestions{position:absolute;z-index:1000;top:calc(100% + 5px);right:0;left:0;background:#17243c;border:1px solid #ffffff30;border-radius:13px;overflow:hidden;box-shadow:0 12px 30px #0005}.suggestions button{display:block;width:100%;text-align:right;border:0;border-radius:0;background:transparent}.suggestions button:hover{background:#ffffff20}
+.status{color:var(--muted);font-size:13px;min-height:22px;margin:10px 2px}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:12px;margin-top:8px}.place{color:var(--muted)}.temp{font-size:76px;font-weight:800;margin:8px 0}.desc{font-size:19px}.bigicon{display:flex;align-items:center;justify-content:center;font-size:90px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.metric{text-align:center;background:#0002;border:1px solid var(--line);border-radius:16px;padding:13px 6px}.metric b{display:block;font-size:19px;margin-top:7px}.metric small{color:var(--muted)}
+h2{font-size:19px;margin:25px 2px 12px}.forecast{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}.day{background:var(--card);border:1px solid var(--line);border-radius:15px;text-align:center;padding:12px 5px}.day .ico{font-size:25px;margin:9px 0}.day small{display:block;color:var(--muted);font-size:11px;line-height:1.7}.day b{display:block;font-size:13px;margin-top:6px}
+#map{height:320px;border-radius:17px;border:1px solid var(--line);z-index:1}.mapnote,.foot{font-size:12px;color:var(--muted);line-height:1.9;margin-top:10px}
+.alertrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.alertrow p{color:var(--muted);font-size:13px;line-height:1.8;margin:5px 0 0}
+@media(max-width:650px){.hero{grid-template-columns:1fr}.bigicon{grid-row:1;justify-content:flex-start;font-size:58px}.temp{font-size:64px}.metrics{grid-template-columns:repeat(2,1fr)}.forecast{grid-template-columns:repeat(4,1fr)}.day:nth-child(n+5){display:none}#map{height:270px}}
+</style></head>
+<body class="cloudy"><main class="wrap">
+<header><div class="brand">SKY <span>PLUS</span></div><div class="tag">هواشناسی هوشمند ایران · ۲.۰</div></header>
+<h1>آسمان شهر تو، همین‌جا</h1><p class="sub">شهر را جست‌وجو کن، وضعیت هوا را ببین و روی نقشه شهرهای ایران را پیدا کن.</p>
+<div class="panel">
+ <div class="toolbar">
+  <div class="searchbox"><input id="search" placeholder="نام شهر ایران را بنویس؛ مثلاً یزد..." autocomplete="off"><div id="suggestions" class="suggestions" hidden></div></div>
+  <button id="locate">📍 مکان من</button><button id="refresh">به‌روزرسانی</button>
+ </div>
+ <div class="status" id="status">در حال دریافت اطلاعات...</div>
+</div>
+<section class="hero">
+ <div class="panel"><div class="place" id="place">تهران، ایران</div><div class="temp" id="temp">--°</div><div class="desc" id="description">در حال دریافت وضعیت هوا...</div><div class="foot" id="updated">اطلاعات از Open-Meteo دریافت می‌شود.</div></div>
+ <div class="panel bigicon" id="mainIcon">🌤️</div>
+</section>
+<div class="metrics">
+ <div class="metric">💧<small>رطوبت</small><b id="humidity">--%</b></div><div class="metric">💨<small>سرعت باد</small><b id="wind">-- km/h</b></div><div class="metric">🌡️<small>دمای احساسی</small><b id="feels">--°</b></div><div class="metric">🌧️<small>احتمال بارش</small><b id="rain">--%</b></div>
+</div>
+<h2>پیش‌بینی ۷ روز آینده</h2><div class="forecast" id="forecast"></div>
+<h2>نقشه شهرهای ایران</h2><div class="panel"><div id="map"></div><div class="mapnote">برای مشاهده آب‌وهوای هر شهر، نشانگر آن را روی نقشه انتخاب کن. نقشه برای بارگذاری به اینترنت نیاز دارد.</div></div>
+<h2>هشدارهای هواشناسی</h2><div class="panel alertrow"><div><b>اعلان احتمال بارندگی شدید</b><p>در صورت اجازه مرورگر، وقتی احتمال بارش روز جاری زیاد باشد، اعلان نمایشی دریافت می‌کنی.</p></div><button id="notify">فعال‌سازی اعلان</button></div>
+<p class="foot">نسخه آزمایشی ۲.۰ · داده‌ها از سرویس عمومی Open-Meteo دریافت می‌شوند. این ابزار جایگزین هشدارهای رسمی سازمان هواشناسی و خدمات اضطراری نیست.</p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const weather={0:["صاف","☀️","sunny"],1:["عمدتاً صاف","🌤️","sunny"],2:["نیمه‌ابری","⛅","cloudy"],3:["ابری","☁️","cloudy"],45:["مه‌آلود","🌫️","cloudy"],48:["مه یخ‌زننده","🌫️","cloudy"],51:["نم‌نم باران","🌦️","rainy"],53:["باران ریز","🌦️","rainy"],55:["باران ریز شدید","🌧️","rainy"],61:["باران ملایم","🌧️","rainy"],63:["باران","🌧️","rainy"],65:["باران شدید","🌧️","rainy"],71:["برف ملایم","🌨️","snowy"],73:["برف","🌨️","snowy"],75:["برف شدید","❄️","snowy"],80:["رگبار پراکنده","🌦️","rainy"],81:["رگبار","🌧️","rainy"],82:["رگبار شدید","⛈️","rainy"],95:["رعدوبرق","⛈️","rainy"],96:["رعدوبرق و تگرگ","⛈️","rainy"],99:["رعدوبرق شدید","⛈️","rainy"]};
+const info=c=>weather[c]||["وضعیت متغیر","🌡️","cloudy"];
+let selected={name:"تهران",lat:35.6892,lon:51.389,zoom:8};
+const map=L.map('map').setView([32.4,53.7],5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:18}).addTo(map);
+const marker=L.marker([selected.lat,selected.lon]).addTo(map).bindPopup("تهران");
+const cities=[["تهران",35.6892,51.389],["اصفهان",32.6546,51.668],["شیراز",29.5918,52.5837],["مشهد",36.2605,59.6168],["تبریز",38.0962,46.2738],["مرودشت",29.6100,52.5311],["کرج",35.8400,50.9391],["ساری",36.5659,53.0586],["اهواز",31.3183,48.6706],["بندرعباس",27.1865,56.2808],["رشت",37.2808,49.5832],["اراک",34.0917,49.6892],["یزد",31.8974,54.3569],["کرمان",30.2839,57.0834],["قم",34.6416,50.8746],["قزوین",36.2688,50.0041],["همدان",34.798,48.515],["سنندج",35.3149,46.9988]];
+function choose(city){selected={name:city.name,lat:city.lat,lon:city.lon};$("search").value=city.name;$("suggestions").hidden=true;map.setView([city.lat,city.lon],8);marker.setLatLng([city.lat,city.lon]).bindPopup(city.name).openPopup();load()}
+function faDay(d){return new Date(d+"T12:00:00").toLocaleDateString("fa-IR",{weekday:"short"})}
+async function load(){
+ $("status").textContent="در حال دریافت اطلاعات آب‌وهوا...";
+ try{
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${selected.lat}&longitude=${selected.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=7&timezone=Asia%2FTehran`;
+ const res=await fetch(u);if(!res.ok)throw Error();const d=await res.json(),c=d.current,w=info(c.weather_code);
+ document.body.className=c.is_day?w[2]:"night";$("place").textContent=selected.name+"، ایران";$("temp").textContent=Math.round(c.temperature_2m)+"°";$("description").textContent=w[0];$("mainIcon").textContent=c.is_day?w[1]:"🌙";
+ $("humidity").textContent=c.relative_humidity_2m+"%";$("wind").textContent=Math.round(c.wind_speed_10m)+" km/h";$("feels").textContent=Math.round(c.apparent_temperature)+"°";const chance=d.daily.precipitation_probability_max[0]??0;$("rain").textContent=chance+"%";
+ $("updated").textContent="آخرین دریافت: "+new Date().toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})+" · دما بر حسب سانتی‌گراد";
+ $("forecast").innerHTML=d.daily.time.map((day,i)=>{let x=info(d.daily.weather_code[i]);return `<div class="day"><small>${faDay(day)}</small><div class="ico">${x[1]}</div><small>${x[0]}</small><b>${Math.round(d.daily.temperature_2m_max[i])}° / ${Math.round(d.daily.temperature_2m_min[i])}°</b><small>بارش ${d.daily.precipitation_probability_max[i]??0}%</small></div>`}).join("");
+ $("status").textContent="اطلاعات با موفقیت به‌روز شد.";
+ if(chance>=70 && "Notification" in window && Notification.permission==="granted" && !sessionStorage.getItem("rainNotice")){new Notification("هشدار SKY PLUS",{body:`احتمال بارش در ${selected.name}: ${chance}٪`});sessionStorage.setItem("rainNotice","1")}
+ }catch(e){$("status").textContent="اتصال برقرار نشد؛ اینترنت را بررسی و دوباره تلاش کن.";$("description").textContent="اطلاعات فعلاً در دسترس نیست."}
+}
+let timer; $("search").addEventListener("input",()=>{clearTimeout(timer);const q=$("search").value.trim();if(q.length<2){$("suggestions").hidden=true;return}timer=setTimeout(async()=>{try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=fa&format=json`);const j=await r.json();const results=(j.results||[]).filter(x=>x.country_code==="IR");$("suggestions").innerHTML=results.length?results.map((x,i)=>`<button data-i="${i}">${x.name}، ${x.admin1||"ایران"}</button>`).join(""):'<button disabled>شهری پیدا نشد</button>';$("suggestions").hidden=false;$("suggestions").querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const x=results[+b.dataset.i];choose({name:x.name,lat:x.latitude,lon:x.longitude})})}catch{$("suggestions").hidden=true}},350)});
+$("refresh").onclick=load;
+$("locate").onclick=()=>{if(!navigator.geolocation){$("status").textContent="مرورگر از مکان‌یابی پشتیبانی نمی‌کند.";return}$("status").textContent="در حال دریافت موقعیت...";navigator.geolocation.getCurrentPosition(p=>choose({name:"موقعیت فعلی",lat:p.coords.latitude,lon:p.coords.longitude}),()=>{$("status").textContent="دسترسی به موقعیت داده نشد."},{enableHighAccuracy:false,timeout:10000})};
+$("notify").onclick=async()=>{if(!("Notification"in window)){$("status").textContent="این مرورگر اعلان را پشتیبانی نمی‌کند.";return}const p=await Notification.requestPermission();$("status").textContent=p==="granted"?"اعلان‌ها فعال شدند.":"اجازه اعلان داده نشد."};
+cities.forEach(c=>L.marker([c[1],c[2]]).addTo(map).bindPopup(`<b>${c[0]}</b><br><button onclick="window.pickCity('${c[0]}',${c[1]},${c[2]})">نمایش آب‌وهوا</button>`));
+window.pickCity=(name,lat,lon)=>choose({name,lat,lon});
+load();setTimeout(()=>map.invalidateSize(),400);
+</script></body></html>
